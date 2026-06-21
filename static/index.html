@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0d1014" />
+  <title>ModistryIDN — Workshop Management</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+
+  <!-- ============ LOGIN ============ -->
+  <div id="login" class="login-wrap hidden">
+    <form class="login-card" id="login-form" autocomplete="on">
+      <div class="brand-big">
+        <span class="logo"></span>
+        <div>
+          <h1>ModistryIDN</h1>
+          <div class="sub">Ghoib by Modistry — Workshop System</div>
+        </div>
+      </div>
+      <div id="login-err" class="login-err hidden"></div>
+      <div class="field" style="margin-bottom:14px">
+        <label>Username</label>
+        <input id="login-user" name="username" autocomplete="username" required />
+      </div>
+      <div class="field" style="margin-bottom:18px">
+        <label>Password</label>
+        <input id="login-pass" name="password" type="password" autocomplete="current-password" required />
+      </div>
+      <button class="btn primary" style="width:100%;justify-content:center" type="submit" id="login-btn">Masuk</button>
+      <div class="hint-box">
+        <b>Login default:</b><br />
+        Admin (akses penuh) — <code>admin</code> / <code>modistry</code><br />
+        Viewer (lihat saja) — <code>viewer</code> / <code>viewer</code>
+      </div>
+    </form>
+  </div>
+
+  <!-- ============ APP ============ -->
+  <div id="app" class="app hidden">
+    <!-- Sidebar -->
+    <aside class="side" id="side">
+      <div class="brand">
+        <span class="logo sm"></span>
+        <div>
+          <b>ModistryIDN</b>
+          <small>Workshop System</small>
+        </div>
+      </div>
+      <nav class="nav" id="nav">
+        <button data-view="dashboard" class="active"><span class="ic">▦</span> Dashboard</button>
+        <button data-view="intake"><span class="ic">➕</span> Intake Baru</button>
+        <button data-view="database"><span class="ic">🗂️</span> Database <span class="ct" id="ct-db">0</span></button>
+        <div class="lbl">Pengaturan</div>
+        <button data-view="technicians"><span class="ic">🔧</span> Teknisi</button>
+        <button data-view="backup"><span class="ic">💾</span> Backup Data</button>
+      </nav>
+      <div class="foot">
+        <div>Login sebagai <span class="who" id="who">—</span></div>
+        <div id="who-role" style="margin:2px 0 6px"></div>
+        <button id="theme-toggle">🌙 Ganti tema</button> &nbsp;·&nbsp;
+        <button id="logout-btn">Keluar</button>
+      </div>
+    </aside>
+    <div class="scrim" id="scrim"></div>
+
+    <!-- Main -->
+    <main class="main">
+      <header class="topbar">
+        <button class="hamburger" id="hamburger">☰</button>
+        <div>
+          <h2 id="page-title">Dashboard</h2>
+          <div class="desc" id="page-desc">Ringkasan workshop hari ini</div>
+        </div>
+        <div class="spacer"></div>
+        <div id="topbar-actions"></div>
+      </header>
+      <div class="content" id="content">
+        <div class="loading-page"><span class="spinner" style="border-color:rgba(127,127,127,.4);border-top-color:var(--accent)"></span></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ============ Overlays ============ -->
+  <div class="overlay" id="modal-overlay">
+    <div class="modal" id="modal"></div>
+  </div>
+
+  <div class="lightbox" id="lightbox">
+    <button class="lx" id="lb-close">×</button>
+    <button class="lnav lprev" id="lb-prev">‹</button>
+    <img id="lb-img" alt="" />
+    <button class="lnav lnext" id="lb-next">›</button>
+  </div>
+
+  <div id="toast"></div>
+
+  <!-- Hidden container that holds the printable inspection report -->
+  <div id="print-report"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
