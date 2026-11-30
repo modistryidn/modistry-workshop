@@ -1,0 +1,8 @@
+# Local workshop data — never commit (customer info + photos)
+modistry.db
+modistry.db-*
+uploads/
+backups/
+.vercel/
+__pycache__/
+.DS_Store

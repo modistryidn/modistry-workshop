@@ -31,7 +31,7 @@
         <input id="login-pass" name="password" type="password" autocomplete="current-password" required />
       </div>
       <button class="btn primary" style="width:100%;justify-content:center" type="submit" id="login-btn">Masuk</button>
-      <div class="hint-box">
+      <div class="hint-box hidden" id="login-hint">
         <b>Login default:</b><br />
         Admin (akses penuh) — <code>admin</code> / <code>modistry</code><br />
         Viewer (lihat saja) — <code>viewer</code> / <code>viewer</code>
@@ -62,6 +62,7 @@
         <div>Login sebagai <span class="who" id="who">—</span></div>
         <div id="who-role" style="margin:2px 0 6px"></div>
         <button id="theme-toggle">🌙 Ganti tema</button> &nbsp;·&nbsp;
+        <button id="pw-btn">Ganti password</button> &nbsp;·&nbsp;
         <button id="logout-btn">Keluar</button>
       </div>
     </aside>

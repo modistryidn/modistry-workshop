@@ -102,23 +102,38 @@ async function api(method, path, body) {
   return data;
 }
 
-function fileToDataURL(file) {
-  return new Promise((resolve, reject) => {
-    const r = new FileReader();
-    r.onload = () => resolve(r.result);
-    r.onerror = reject;
-    r.readAsDataURL(file);
-  });
+// Shrink big phone photos (max 2000px, JPEG) before upload: faster on mobile
+// data and keeps cloud storage usage low. PDFs and small images are untouched.
+async function compressImage(file) {
+  if (!/^image\/(jpeg|png)$/.test(file.type) || file.size < 1.5 * 1024 * 1024) return file;
+  let bmp;
+  try { bmp = await createImageBitmap(file, { imageOrientation: "from-image" }); }
+  catch (e) { try { bmp = await createImageBitmap(file); } catch (e2) { return file; } }
+  const scale = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bmp.width * scale);
+  canvas.height = Math.round(bmp.height * scale);
+  canvas.getContext("2d").drawImage(bmp, 0, 0, canvas.width, canvas.height);
+  const blob = await new Promise((r) => canvas.toBlob(r, "image/jpeg", 0.82));
+  if (!blob || blob.size >= file.size) return file;
+  return new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" });
 }
 
+// 1) ask the server for an upload slot  2) send the bytes straight there
+// 3) register the file against the intake.
 async function uploadFile(intakeId, fileType, file, extra = {}) {
-  const dataUrl = await fileToDataURL(file);
+  file = await compressImage(file);
+  if (file.size > 10 * 1024 * 1024) throw new Error(file.name + ": melebihi 10MB");
+  const slot = await api("POST", "/api/uploads/sign", { mime: file.type, size: file.size });
+  const put = await fetch(slot.upload_url, { method: "PUT", body: file, headers: { "Content-Type": file.type } });
+  if (!put.ok) throw new Error("Upload " + file.name + " gagal (" + put.status + ")");
   return api("POST", "/api/uploads", {
     intake_id: intakeId,
     file_type: fileType,
     file_name: file.name,
     mime: file.type,
-    data: dataUrl,
+    size: file.size,
+    path: slot.path,
     ...extra,
   });
 }
@@ -199,6 +214,15 @@ async function boot() {
   wireGlobals();
   applyTheme(localStorage.getItem("mdy-theme") || "dark");
   try {
+    const cfg = await fetch("/api/config").then((r) => r.json());
+    // Default passwords are only shown on a local install, never on the public site.
+    if (cfg.mode === "local") $("#login-hint").classList.remove("hidden");
+    if (cfg.setup_needed) {
+      $("#login-err").textContent = "Belum ada akun admin. Set ADMIN_PASSWORD di Vercel, lalu Redeploy.";
+      $("#login-err").classList.remove("hidden");
+    }
+  } catch (e) {}
+  try {
     const me = await fetch("/api/me").then((r) => r.json());
     if (me.user) {
       state.user = me.user;
@@ -252,6 +276,8 @@ function wireGlobals() {
     showLogin();
   });
 
+  $("#pw-btn").addEventListener("click", openPasswordModal);
+
   $("#theme-toggle").addEventListener("click", () => {
     const next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
     applyTheme(next);
@@ -288,6 +314,26 @@ function wireGlobals() {
   });
 
   window.addEventListener("hashchange", route);
+}
+
+function openPasswordModal() {
+  openModal(`
+    <div class="mh"><h3>Ganti Password</h3><button class="x" data-x>×</button></div>
+    <div class="mb">
+      <div class="field" style="margin-bottom:12px"><label>Password lama</label><input id="pw-old" type="password" autocomplete="current-password" /></div>
+      <div class="field" style="margin-bottom:12px"><label>Password baru (min. 6 karakter)</label><input id="pw-new" type="password" autocomplete="new-password" /></div>
+      <div class="field"><label>Ulangi password baru</label><input id="pw-new2" type="password" autocomplete="new-password" /></div>
+    </div>
+    <div class="mf"><span class="spacer"></span><button class="btn ghost" data-x>Batal</button>
+      <button class="btn primary" id="pw-save">Simpan</button></div>`);
+  $$("[data-x]").forEach((b) => b.addEventListener("click", closeModal));
+  $("#pw-save").addEventListener("click", async () => {
+    if ($("#pw-new").value !== $("#pw-new2").value) { toast("Password baru tidak sama", "err"); return; }
+    try {
+      await api("POST", "/api/password", { old: $("#pw-old").value, new: $("#pw-new").value });
+      closeModal(); toast("Password diganti. Perangkat lain otomatis keluar.");
+    } catch (e) { toast(e.message, "err"); }
+  });
 }
 
 function applyTheme(theme) {
