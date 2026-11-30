@@ -241,8 +241,9 @@ def generate_code(conn, tanggal_masuk):
 def _sb_request(method, path, body=None, content_type="application/json"):
     data = json.dumps(body).encode() if isinstance(body, (dict, list)) else body
     req = urllib.request.Request(SUPABASE_URL + "/storage/v1" + path, data=data, method=method)
-    req.add_header("Authorization", "Bearer " + SUPABASE_KEY)
     req.add_header("apikey", SUPABASE_KEY)
+    if SUPABASE_KEY.startswith("eyJ"):  # legacy service_role JWT; new sb_secret_ keys use apikey only
+        req.add_header("Authorization", "Bearer " + SUPABASE_KEY)
     if data is not None:
         req.add_header("Content-Type", content_type)
     try:
